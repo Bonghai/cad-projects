@@ -32,5 +32,5 @@ export_step(plate, "plate.step")
 export_stl(plate, "plate.stl")
 print("wrote plate.step and plate.stl")
 
-# from ocp_vscode import show
-# show(plate)
+from ocp_vscode import show
+show(plate)
