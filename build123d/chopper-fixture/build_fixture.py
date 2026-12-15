@@ -8,7 +8,7 @@ import math, numpy as np, trimesh
 from shapely.geometry import Polygon as ShPoly
 from shapely.ops import unary_union
 
-H = 66.0  # top face; flange seats on pocket step at z=62
+H = 70.0  # top face; flange seats on pocket step at z=62, inside the pocket
 BODY_X, BODY_Y, CORNER_R = 98.0, 92.0, 8.0
 CAVITY_DEPTH, CAVITY_CLEAR = 18.0, 3.0
 SLOT_CLEAR, FUNNEL_CLEAR, FUNNEL_DEPTH = 0.4, 0.4, 4.0  # no funnel: it broke into counterbores
@@ -92,8 +92,9 @@ _sil = unary_union(_polys)
 _parts = list(_sil.geoms) if hasattr(_sil, "geoms") else [_sil]
 silhouette = unary_union([_ShPoly(g.exterior) for g in _parts])
 print(f"silhouette area {silhouette.area:.1f} mm2")
-# stepped pocket: silhouette recess above, skirt profile below;
-# flange seats on the step at z=62 (RIM seat plane)
+# stepped pocket, part drops in: silhouette recess z62-70, flange seats on
+# step at z=62 inside pocket, blade base z=58 (46 above slot floor z=12),
+# blade tips z=13.5 (1.5 above slot floor, never touch)
 body = body - prism(silhouette.buffer(2.2).simplify(0.15), 62.0, H + 0.5)
 from shapely.geometry import Point as _ShPoint
 _lower = top_profile.convex_hull.buffer(0.6)

@@ -6,11 +6,11 @@ thread and detent testing on a robot arm. Bolts to the adapter with
 M6x40 gives about 8mm thread engagement). Bolt the fixture down
 first, then drop the part in. No clamp.
 
-- Body: 100mm diameter cylinder, 66mm tall, PLA print, pocket up.
+- Body: 100mm diameter cylinder, 70mm tall, PLA print, pocket up.
 - Cavity: stepped pocket. Upper recess is the filled top-view silhouette
   of the part + 2.2mm clearance; below it a convex-hull pocket clears the
   rim skirt, and the flange seats on the step between them at z=62mm,
-  4mm below the top face. Blade tips hover 1.5mm above the slot floor.
+  8mm below the top face. Blade tips hover 1.5mm above the slot floor.
 - Core: W-shaped slots for the blade walls, 0.4mm clearance per side.
   Part clocked 20 degrees so bolt counterbores clear the blade walls.
 - Counterbores: 10.4mm dia. Min wall (counterbore to slot) about 0.93mm,
