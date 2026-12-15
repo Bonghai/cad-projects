@@ -48,3 +48,4 @@ to the same .sc file.
 Readable .sc diffs, one-time local setup:
 
     git config diff.solidcraft.textconv "solidcraft-cli textconv"
+
