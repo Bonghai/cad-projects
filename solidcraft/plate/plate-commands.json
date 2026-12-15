@@ -1,0 +1,187 @@
+{
+  "about": {
+    "design": "plate",
+    "format": "solidcraft/92",
+    "replay": "solidcraft-cli eval script.json (timeline.add steps need a build that reads this design format)",
+    "version": "0.65.0"
+  },
+  "commands": [
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "body_names": [
+            "Plate"
+          ],
+          "corner": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "height": "5",
+          "id": 1,
+          "length": "60",
+          "name": "Box1",
+          "operation": "new_body",
+          "param_names": [
+            "d1",
+            "d2",
+            "d3"
+          ],
+          "requested_body_names": [
+            "Plate"
+          ],
+          "suppressed": false,
+          "type": "box",
+          "width": "40"
+        }
+      }
+    },
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "edge_names": [
+            "F1:-x|F1:-y",
+            "F1:+x|F1:-y",
+            "F1:+y|F1:-x",
+            "F1:+x|F1:+y"
+          ],
+          "edge_refs": [
+            {
+              "dir": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "max": [
+                60.0,
+                40.0,
+                5.0
+              ],
+              "min": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "dir": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "max": [
+                60.0,
+                40.0,
+                5.0
+              ],
+              "min": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "dir": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "max": [
+                60.0,
+                40.0,
+                5.0
+              ],
+              "min": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "dir": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "max": [
+                60.0,
+                40.0,
+                5.0
+              ],
+              "min": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          ],
+          "edges": [
+            [
+              0.0,
+              0.0,
+              2.5
+            ],
+            [
+              60.0,
+              0.0,
+              2.5
+            ],
+            [
+              0.0,
+              40.0,
+              2.5
+            ],
+            [
+              60.0,
+              40.0,
+              2.5
+            ]
+          ],
+          "id": 2,
+          "name": "Fillet1",
+          "overflow": "keep_edges",
+          "param_names": [
+            "d4"
+          ],
+          "radius": "4",
+          "suppressed": false,
+          "turn": "auto",
+          "type": "fillet"
+        }
+      }
+    },
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "diameter": "8",
+          "direction": [
+            -0.0,
+            0.0,
+            -1.0
+          ],
+          "face_names": [
+            "F1:+z"
+          ],
+          "hole": {
+            "type": "simple"
+          },
+          "id": 3,
+          "name": "Hole1",
+          "param_names": [
+            "d5"
+          ],
+          "position": [
+            30.0,
+            20.0,
+            5.0
+          ],
+          "suppressed": false,
+          "type": "hole"
+        }
+      }
+    }
+  ]
+}

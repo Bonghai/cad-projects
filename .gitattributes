@@ -1,0 +1,4 @@
+# SolidCraft designs: readable diffs via the CLI textconv driver.
+# One-time local setup:  git config diff.solidcraft.textconv "solidcraft-cli textconv"
+*.sc diff=solidcraft
+*.solidcraft diff=solidcraft
