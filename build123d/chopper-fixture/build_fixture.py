@@ -92,12 +92,13 @@ _sil = unary_union(_polys)
 _parts = list(_sil.geoms) if hasattr(_sil, "geoms") else [_sil]
 silhouette = unary_union([_ShPoly(g.exterior) for g in _parts])
 print(f"silhouette area {silhouette.area:.1f} mm2")
-# stepped pocket, part drops in: silhouette recess z54-62, flange seats on
-# step at z=54 inside pocket, blade base z=50 (46 above slot floor z=4),
-# blade tips z=5.5 (1.5 above slot floor, never touch)
+# single pocket, part drops in: silhouette pocket z54-62, flange seats on
+# pocket floor at z=54; blade slot top widened z36-54 to the skirt profile
+# so the raised feature z50-54 fits inside; blade base z=50 (46 above slot
+# floor z=4), blade tips z=5.5 (1.5 above slot floor, never touch)
 body = body - prism(silhouette.buffer(2.2).simplify(0.15), 54.0, H + 0.5)
 from shapely.geometry import Point as _ShPoint
-_lower = top_profile.convex_hull.buffer(1.2)
+_lower = top_profile.buffer(1.2)
 for _bx, _by in [(25,25),(25,-25),(-25,25),(-25,-25)]:
     _lower = _lower.union(_ShPoint(_bx, _by).buffer(CBORE_DIA/2 + 0.15))
 body = body - prism(_lower.simplify(0.1), core_top, 54.0)
