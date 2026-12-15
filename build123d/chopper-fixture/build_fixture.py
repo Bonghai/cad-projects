@@ -97,7 +97,7 @@ print(f"silhouette area {silhouette.area:.1f} mm2")
 # blade tips z=5.5 (1.5 above slot floor, never touch)
 body = body - prism(silhouette.buffer(2.2).simplify(0.15), 54.0, H + 0.5)
 from shapely.geometry import Point as _ShPoint
-_lower = top_profile.convex_hull.buffer(0.6)
+_lower = top_profile.convex_hull.buffer(1.2)
 for _bx, _by in [(25,25),(25,-25),(-25,25),(-25,-25)]:
     _lower = _lower.union(_ShPoint(_bx, _by).buffer(CBORE_DIA/2 + 0.15))
 body = body - prism(_lower.simplify(0.1), core_top, 54.0)
