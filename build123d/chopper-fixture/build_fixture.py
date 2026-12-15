@@ -8,7 +8,7 @@ import math, numpy as np, trimesh
 from shapely.geometry import Polygon as ShPoly
 from shapely.ops import unary_union
 
-H = 62.0
+H = 66.0  # top face; flange seats on pocket step at z=62
 BODY_X, BODY_Y, CORNER_R = 98.0, 92.0, 8.0
 CAVITY_DEPTH, CAVITY_CLEAR = 18.0, 3.0
 SLOT_CLEAR, FUNNEL_CLEAR, FUNNEL_DEPTH = 0.4, 0.4, 4.0  # no funnel: it broke into counterbores
@@ -70,7 +70,7 @@ def prism(shapely_geom, z0, z1):
 
 body = Pos(0, 0, H/2) * Cylinder(radius=50.0, height=H)
 
-core_top = H - CAVITY_DEPTH
+core_top = 44.0  # cavity floor; counterbore floor z=32, slot top z=44
 # silhouette cavity: filled top-view projection of the whole part
 from shapely.geometry import Polygon as _ShPoly
 _polys = []
@@ -92,7 +92,14 @@ _sil = unary_union(_polys)
 _parts = list(_sil.geoms) if hasattr(_sil, "geoms") else [_sil]
 silhouette = unary_union([_ShPoly(g.exterior) for g in _parts])
 print(f"silhouette area {silhouette.area:.1f} mm2")
-body = body - prism(silhouette.buffer(2.2).simplify(0.15), core_top, H + 0.5)
+# stepped pocket: silhouette recess above, skirt profile below;
+# flange seats on the step at z=62 (RIM seat plane)
+body = body - prism(silhouette.buffer(2.2).simplify(0.15), 62.0, H + 0.5)
+from shapely.geometry import Point as _ShPoint
+_lower = top_profile.convex_hull.buffer(0.6)
+for _bx, _by in [(25,25),(25,-25),(-25,25),(-25,-25)]:
+    _lower = _lower.union(_ShPoint(_bx, _by).buffer(CBORE_DIA/2 + 0.15))
+body = body - prism(_lower.simplify(0.1), core_top, 62.0)
 # slotted core + funnel
 body = body - prism(blade_profile.buffer(SLOT_CLEAR), 12.0, core_top)
 body = body - prism(blade_profile.buffer(FUNNEL_CLEAR), core_top - FUNNEL_DEPTH, core_top)
@@ -114,7 +121,7 @@ def part_mesh():
     for p in ["chopper/solid0.stl", "chopper/solid1.stl"]:
         m = trimesh.load(p)
         v = m.vertices.copy()
-        X, Y, Z = v[:,0] - AX, -(v[:,2] - AZ), v[:,1] + (H - RIM_Y)
+        X, Y, Z = v[:,0] - AX, -(v[:,2] - AZ), v[:,1] + (62.0 - RIM_Y)
         v[:,0] = X*math.cos(th) - Y*math.sin(th)
         v[:,1] = X*math.sin(th) + Y*math.cos(th)
         v[:,2] = Z
