@@ -7,7 +7,7 @@ M6x40 gives about 8mm thread engagement). Bolt the fixture down
 first, then drop the part in. No clamp.
 
 - Body: 100mm diameter cylinder, 62mm tall, PLA print, pocket up.
-- Cavity: filled top-view silhouette of the part + 1mm clearance, 18mm deep.
+- Cavity: filled top-view silhouette of the part + 2.2mm clearance, 18mm deep.
 - Core: W-shaped slots for the blade walls, 0.4mm clearance per side.
   Part clocked 20 degrees so bolt counterbores clear the blade walls.
 - Counterbores: 10.4mm dia. Min wall (counterbore to slot) about 0.93mm,

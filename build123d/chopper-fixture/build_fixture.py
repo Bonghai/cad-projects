@@ -92,7 +92,7 @@ _sil = unary_union(_polys)
 _parts = list(_sil.geoms) if hasattr(_sil, "geoms") else [_sil]
 silhouette = unary_union([_ShPoly(g.exterior) for g in _parts])
 print(f"silhouette area {silhouette.area:.1f} mm2")
-body = body - prism(silhouette.buffer(1.0).simplify(0.15), core_top, H + 0.5)
+body = body - prism(silhouette.buffer(2.2).simplify(0.15), core_top, H + 0.5)
 # slotted core + funnel
 body = body - prism(blade_profile.buffer(SLOT_CLEAR), 12.0, core_top)
 body = body - prism(blade_profile.buffer(FUNNEL_CLEAR), core_top - FUNNEL_DEPTH, core_top)
@@ -100,8 +100,8 @@ body = body - prism(blade_profile.buffer(FUNNEL_CLEAR), core_top - FUNNEL_DEPTH,
 for bx, by in [(25,25),(25,-25),(-25,25),(-25,-25)]:
     body = body - Pos(bx, by, H/2) * Cylinder(radius=BOLT_DIA/2, height=H+2)
     # counterbore opens in cavity floor (core top), head recessed in core
-    body = body - Pos(bx, by, core_top - CBORE_DEPTH/2 + 0.5) * Cylinder(
-        radius=CBORE_DIA/2, height=CBORE_DEPTH+1)
+    body = body - Pos(bx, by, core_top - CBORE_DEPTH/2) * Cylinder(
+        radius=CBORE_DIA/2, height=CBORE_DEPTH)
 fixture = body
 print(f"fixture volume {fixture.volume/1000:.1f} cm3, solids {len(fixture.solids())}")
 export_step(fixture, "chopper/fixture/chopper_fixture.step")
