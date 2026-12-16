@@ -37,9 +37,13 @@ with a bottom lead-in taper. Bolt wells keep M6 socket-head access to
 the counterbores. Loose insert, no retention feature. Print flat side
 down, no support. Volume 11.5 cm3.
 
-build_funnel_insert.py generates funnel_insert.step/.stl (STEP is
-large, about 16MB, from the 0.25mm stacked-profile construction, so
-it is not committed; regenerate from the script).
+build_funnel_insert.py generates funnel_insert.step/.stl next to the
+script (STEP is large, about 16MB, from the 0.25mm stacked-profile
+construction, so it is not committed; regenerate from the script).
+It is self-contained (blade and cavity profiles embedded) and needs
+build123d plus shapely: pip install shapely.
 verify_funnel_insert.py independently checks fit against the fixture
 and part meshes: zero interference seated, drop-in path clear,
-capture range about +-2mm lateral and +-1 degree clocking.
+capture range about +-2mm lateral and +-1 degree clocking. It needs
+trimesh and manifold3d plus the part/fixture meshes, which are not
+in the repo.

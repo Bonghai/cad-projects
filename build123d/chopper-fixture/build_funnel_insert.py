@@ -2,102 +2,132 @@
 Drop-in locating funnel insert for the existing chopper fixture.
 Sits on the cavity floor at fixture z=36, top at fixture z=46.
 The narrow blade slot below z=36 is untouched. The insert slot opens
-from 0.4mm clearance at its bottom to 3.0mm at its top, capturing the
+from 0.4mm clearance at its bottom to 3.0mm design clearance at its
+top (measured median 2.25mm after min-wall clipping), capturing the
 blade tips and camming them into alignment before they reach z=36.
-Outer profile is the widened-cavity outline shrunk 0.25mm per side so
-it drops into the printed fixture; bottom edge has a lead-in taper.
-Bolt wells (10.7mm dia) keep counterbore access open.
+Outer profile is the widened-cavity channel outline shrunk 0.25mm
+per side so it drops into the printed fixture; bottom edge has a
+lead-in taper. Bolt wells (10.7mm dia) keep counterbore access open.
 Local coordinates: insert bottom z=0 (= fixture z=36), top z=10.
+
+Self-contained: blade and cavity profiles are embedded below (mm,
+fixture coordinates, part clocked 20 deg vs the bolt square), so no
+part STLs are needed. Dependencies: build123d and shapely
+(pip install shapely). Outputs funnel_insert.step/.stl next to
+this script.
 """
 from build123d import *
-import math, numpy as np, trimesh
-from shapely.geometry import Polygon as ShPoly, Point as ShPoint, LineString
-from shapely.ops import unary_union, polygonize
+from pathlib import Path
+from shapely.geometry import Polygon as ShPoly, Point as ShPoint
+from shapely.ops import unary_union
 
-CLOCK = 20.0
-AX, AZ = -1.32, 0.40
 SLOT_CLEAR = 0.4
 INSERT_H = 10.0          # fixture z36 -> z46, skirt bottom seats at z50
 OUTER_SHRINK = 0.25      # drop-in clearance per side
 WELL_R = 5.35            # 10.7 dia, M6 socket head (10 dia) passes through
+BOLTS = [(25,25),(25,-25),(-25,25),(-25,-25)]
 
-def model_to_fixture_xy(x, z):
-    X, Y = x - AX, -(z - AZ)
-    th = math.radians(CLOCK)
-    return (X*math.cos(th) - Y*math.sin(th), X*math.sin(th) + Y*math.cos(th))
+# Blade wall profile (section of the gray blade solid, fixture coords)
+BLADE_PROFILE = [
+    (-28.3,19.2), (-27.91,18.89), (-27.57,18.53), (-27.29,18.12), (-27.07,17.68), (-6.03,-34.39),
+    (-5.83,-34.79), (-5.58,-35.16), (-5.28,-35.48), (-4.94,-35.76), (-4.56,-35.98), (-4.15,-36.15),
+    (-3.72,-36.26), (-3.28,-36.3), (-2.84,-36.28), (-2.4,-36.19), (-1.99,-36.05), (-1.59,-35.84),
+    (-1.24,-35.58), (-0.92,-35.28), (-0.65,-34.92), (-0.44,-34.54), (-0.28,-34.12), (-0.18,-33.69),
+    (-0.15,-33.25), (-0.15,33.25), (-0.12,33.73), (-0.01,34.21), (0.16,34.66), (0.4,35.09),
+    (0.69,35.47), (1.04,35.81), (1.43,36.1), (1.86,36.32), (2.32,36.48), (2.8,36.58),
+    (3.28,36.6), (3.77,36.55), (4.24,36.43), (4.69,36.25), (5.11,36.0), (5.49,35.7),
+    (5.82,35.34), (6.09,34.94), (6.3,34.5), (27.34,-17.57), (27.54,-17.97), (27.8,-18.34),
+    (28.11,-18.67), (28.47,-18.95), (28.86,-19.18), (29.29,-19.34), (29.73,-19.44), (30.18,-19.47),
+    (30.63,-19.44), (31.07,-19.34), (31.5,-19.17), (31.89,-18.94), (32.24,-18.66), (32.55,-18.33),
+    (32.81,-17.95), (33.01,-17.54), (33.14,-17.11), (33.21,-16.66), (33.21,-16.21), (30.58,21.5),
+    (30.87,21.52), (33.51,-16.19), (33.51,-16.68), (33.44,-17.16), (33.3,-17.63), (33.09,-18.07),
+    (32.82,-18.47), (32.49,-18.84), (32.12,-19.15), (31.88,-19.3), (31.25,-19.59), (30.79,-19.71),
+    (30.31,-19.77), (29.56,-19.72), (29.1,-19.59), (28.65,-19.41), (28.24,-19.16), (27.87,-18.86),
+    (27.55,-18.51), (27.28,-18.11), (27.06,-17.68), (6.03,34.39), (5.84,34.78), (5.59,35.14),
+    (5.3,35.46), (4.97,35.73), (4.76,35.87), (4.2,36.13), (3.79,36.24), (3.36,36.29),
+    (2.92,36.29), (2.5,36.22), (1.86,35.99), (1.35,35.67), (0.86,35.21), (0.61,34.86),
+    (0.35,34.32), (0.27,34.09), (0.18,33.67), (0.15,33.25), (0.15,-33.25), (0.12,-33.72),
+    (0.02,-34.17), (-0.14,-34.61), (-0.36,-35.03), (-0.64,-35.4), (-0.96,-35.74), (-1.33,-36.03),
+    (-1.73,-36.26), (-2.43,-36.51), (-2.9,-36.59), (-3.37,-36.6), (-3.85,-36.54), (-4.3,-36.41),
+    (-4.91,-36.12), (-5.15,-35.98), (-5.51,-35.68), (-5.83,-35.33), (-6.1,-34.93), (-6.31,-34.51),
+    (-27.34,17.56), (-27.54,17.96), (-27.78,18.32), (-28.08,18.64), (-28.42,18.91), (-28.79,19.14),
+    (-29.2,19.31), (-29.62,19.42), (-30.05,19.47), (-30.74,19.42), (-31.16,19.31), (-31.73,19.04),
+    (-31.95,18.9), (-32.29,18.62), (-32.58,18.29), (-32.91,17.75), (-33.02,17.52), (-33.15,17.09),
+    (-33.21,16.65), (-33.22,16.21), (-30.58,-21.51), (-30.88,-21.53), (-33.51,16.19), (-33.51,16.69),
+    (-33.44,17.18), (-33.29,17.65), (-33.07,18.1), (-32.79,18.51), (-32.45,18.88), (-32.06,19.19),
+    (-31.63,19.44), (-31.17,19.62), (-30.68,19.73), (-30.19,19.77), (-29.69,19.74), (-29.2,19.63),
+    (-28.74,19.45),
+]
 
-def section_polygons(stl_paths, y):
-    lines = []
-    for p in stl_paths:
-        mesh = trimesh.load(p)
-        sec = mesh.section(plane_origin=[0, y, 0], plane_normal=[0, 1, 0])
-        if sec is None:
-            continue
-        for ent in sec.entities:
-            pts = [model_to_fixture_xy(v[0], v[2]) for v in sec.vertices[ent.points]]
-            if len(pts) >= 2:
-                lines.append(LineString(pts))
-    return unary_union(list(polygonize(unary_union(lines))))
+# Widened cavity channel outline, fixture z36-54 (skirt profile
+# +1.2mm clearance, counterbore circles merged)
+CAVITY_PROFILE = [
+    (-36.9,17.91), (-36.14,19.56), (-35.68,20.35), (-34.93,21.4), (-34.24,22.06), (-33.98,22.28),
+    (-33.16,22.8), (-32.24,23.15), (-31.23,23.38), (-30.12,23.46), (-30.25,23.96), (-30.32,24.48),
+    (-30.35,25.0), (-30.32,25.52), (-30.25,26.04), (-30.12,26.55), (-29.94,27.05), (-29.72,27.52),
+    (-29.45,27.97), (-29.14,28.39), (-28.78,28.78), (-28.39,29.14), (-27.97,29.45), (-27.52,29.72),
+    (-27.05,29.94), (-26.55,30.12), (-26.04,30.25), (-25.52,30.32), (-25.0,30.35), (-24.48,30.32),
+    (-23.96,30.25), (-23.45,30.12), (-22.95,29.94), (-22.48,29.72), (-22.03,29.45), (-21.61,29.14),
+    (-21.22,28.78), (-20.86,28.39), (-20.55,27.97), (-20.28,27.52), (-20.06,27.05), (-19.88,26.55),
+    (-19.75,26.04), (-19.68,25.52), (-19.65,25.0), (-19.68,24.48), (-19.75,23.96), (-19.88,23.45),
+    (-20.06,22.95), (-20.28,22.48), (-20.55,22.03), (-20.86,21.61), (-21.22,21.22), (-21.61,20.86),
+    (-22.03,20.55), (-22.48,20.28), (-22.95,20.06), (-23.45,19.88), (-23.98,19.75), (-23.64,19.06),
+    (-3.85,-29.92), (-3.85,33.25), (-3.8,34.0), (-3.67,34.82), (-3.38,35.82), (-3.29,36.03),
+    (-3.02,36.39), (-2.85,36.68), (-2.6,36.92), (-1.89,37.35), (-1.26,37.83), (0.1,38.59),
+    (2.02,39.74), (2.29,39.86), (3.11,40.09), (3.85,40.18), (4.11,40.26), (4.35,40.29),
+    (4.58,40.28), (4.8,40.22), (5.32,39.97), (5.72,39.82), (6.61,39.41), (7.29,38.98),
+    (8.16,38.24), (8.71,37.64), (9.26,36.84), (9.73,35.89), (29.24,-12.4), (26.97,20.03),
+    (26.55,19.88), (26.04,19.75), (25.52,19.68), (25.0,19.65), (24.48,19.68), (23.96,19.75),
+    (23.45,19.88), (22.95,20.06), (22.48,20.28), (22.03,20.55), (21.61,20.86), (21.22,21.22),
+    (20.86,21.61), (20.55,22.03), (20.28,22.48), (20.06,22.95), (19.88,23.45), (19.75,23.96),
+    (19.68,24.48), (19.65,25.0), (19.68,25.52), (19.75,26.04), (19.88,26.55), (20.06,27.05),
+    (20.28,27.52), (20.55,27.97), (20.86,28.39), (21.22,28.78), (21.61,29.14), (22.03,29.45),
+    (22.48,29.72), (22.95,29.94), (23.45,30.12), (23.96,30.25), (24.48,30.32), (25.0,30.35),
+    (25.52,30.32), (26.04,30.25), (26.55,30.12), (27.05,29.94), (27.52,29.72), (27.97,29.45),
+    (28.39,29.14), (28.78,28.78), (29.14,28.39), (29.45,27.97), (29.72,27.52), (29.94,27.05),
+    (30.12,26.55), (30.25,26.04), (30.32,25.52), (30.34,25.18), (30.76,25.21), (31.24,25.17),
+    (31.66,25.06), (32.2,24.75), (32.69,24.52), (32.89,24.35), (33.61,23.54), (33.74,23.33),
+    (34.4,21.88), (34.7,20.76), (34.72,20.53), (34.67,20.22), (37.19,-15.89), (37.17,-16.12),
+    (36.93,-17.79), (36.08,-19.67), (35.68,-20.36), (34.93,-21.4), (34.15,-22.14), (33.27,-22.74),
+    (32.54,-23.06), (31.68,-23.3), (31.1,-23.41), (30.12,-23.47), (30.25,-23.96), (30.32,-24.48),
+    (30.35,-25.0), (30.32,-25.52), (30.25,-26.04), (30.12,-26.55), (29.94,-27.05), (29.72,-27.52),
+    (29.45,-27.97), (29.14,-28.39), (28.78,-28.78), (28.39,-29.14), (27.97,-29.45), (27.52,-29.72),
+    (27.05,-29.94), (26.55,-30.12), (26.04,-30.25), (25.52,-30.32), (25.0,-30.35), (24.48,-30.32),
+    (23.96,-30.25), (23.45,-30.12), (22.95,-29.94), (22.48,-29.72), (22.03,-29.45), (21.61,-29.14),
+    (21.22,-28.78), (20.86,-28.39), (20.55,-27.97), (20.28,-27.52), (20.06,-27.05), (19.88,-26.55),
+    (19.75,-26.04), (19.68,-25.52), (19.65,-25.0), (19.68,-24.48), (19.75,-23.96), (19.88,-23.45),
+    (20.06,-22.95), (20.28,-22.48), (20.55,-22.03), (20.86,-21.61), (21.22,-21.22), (21.61,-20.86),
+    (22.03,-20.55), (22.48,-20.28), (22.95,-20.06), (23.45,-19.88), (23.97,-19.75), (23.64,-19.06),
+    (3.84,29.93), (3.84,-33.25), (3.8,-34.01), (3.66,-34.82), (3.38,-35.82), (3.29,-36.03),
+    (3.01,-36.39), (2.85,-36.68), (2.6,-36.92), (1.88,-37.35), (1.25,-37.83), (-0.1,-38.59),
+    (-2.01,-39.74), (-2.23,-39.85), (-3.1,-40.09), (-3.85,-40.18), (-4.12,-40.26), (-4.35,-40.3),
+    (-4.58,-40.28), (-4.81,-40.22), (-5.33,-39.97), (-5.73,-39.83), (-6.61,-39.41), (-7.3,-38.98),
+    (-8.17,-38.25), (-8.81,-37.51), (-9.26,-36.84), (-9.73,-35.89), (-29.24,12.39), (-26.98,-20.03),
+    (-26.55,-19.88), (-26.04,-19.75), (-25.52,-19.68), (-25.0,-19.65), (-24.48,-19.68), (-23.96,-19.75),
+    (-23.45,-19.88), (-22.95,-20.06), (-22.48,-20.28), (-22.03,-20.55), (-21.61,-20.86), (-21.22,-21.22),
+    (-20.86,-21.61), (-20.55,-22.03), (-20.28,-22.48), (-20.06,-22.95), (-19.88,-23.45), (-19.75,-23.96),
+    (-19.68,-24.48), (-19.65,-25.0), (-19.68,-25.52), (-19.75,-26.04), (-19.88,-26.55), (-20.06,-27.05),
+    (-20.28,-27.52), (-20.55,-27.97), (-20.86,-28.39), (-21.22,-28.78), (-21.61,-29.14), (-22.03,-29.45),
+    (-22.48,-29.72), (-22.95,-29.94), (-23.45,-30.12), (-23.96,-30.25), (-24.48,-30.32), (-25.0,-30.35),
+    (-25.52,-30.32), (-26.04,-30.25), (-26.55,-30.12), (-27.05,-29.94), (-27.52,-29.72), (-27.97,-29.45),
+    (-28.39,-29.14), (-28.78,-28.78), (-29.14,-28.39), (-29.45,-27.97), (-29.72,-27.52), (-29.94,-27.05),
+    (-30.12,-26.55), (-30.25,-26.04), (-30.32,-25.52), (-30.34,-25.19), (-30.76,-25.21), (-31.25,-25.18),
+    (-31.66,-25.06), (-32.2,-24.76), (-32.69,-24.52), (-32.89,-24.35), (-33.61,-23.54), (-33.74,-23.33),
+    (-34.4,-21.89), (-34.7,-20.76), (-34.72,-20.54), (-34.67,-20.22), (-37.17,15.48), (-37.18,16.12),
+    (-36.96,17.67),
+]
 
-blade_profile = section_polygons(["chopper/solid1.stl"], 65)
-top_profile = unary_union([
-    section_polygons(["chopper/solid0.stl", "chopper/solid1.stl"], y)
-    for y in (88.6, 89.5, 90.5, 91.5, 92.0)])
-# widened cavity outline (fixture z36-54), as built in v3
-cavity = top_profile.buffer(1.2)
-for bx, by in [(25,25),(25,-25),(-25,25),(-25,-25)]:
-    cavity = cavity.union(ShPoint(bx, by).buffer(WELL_R))
+blade_profile = ShPoly(BLADE_PROFILE)
+cavity = ShPoly(CAVITY_PROFILE)
 outer = cavity.buffer(-OUTER_SHRINK).simplify(0.1)
 
 # keep-out disks preserve 0.8mm wall between funnel slot and bolt wells
-keepouts = unary_union([ShPoint(bx, by).buffer(WELL_R + 0.8)
-                        for bx, by in [(25,25),(25,-25),(-25,25),(-25,-25)]])
+keepouts = unary_union([ShPoint(bx, by).buffer(WELL_R + 0.8) for bx, by in BOLTS])
 def funnel_profile(clear):
     p = blade_profile.buffer(clear).difference(keepouts)
     # keep at least 1.2mm wall to the insert outer edge
     p = p.intersection(outer.buffer(-1.2))
     return p.simplify(0.05)
-
-def resample_ring(coords, n=240):
-    """Resample a closed ring to n points by arc length, starting at the
-    point closest to the +x axis, so loft sections correspond."""
-    pts = np.array(coords[:-1], dtype=float)
-    # start index: max x, tie-break smallest |y|
-    start = int(np.lexsort((np.abs(pts[:,1]), -pts[:,0]))[0])
-    pts = np.roll(pts, -start, axis=0)
-    closed = np.vstack([pts, pts[:1]])
-    seg = np.linalg.norm(np.diff(closed, axis=0), axis=1)
-    s = np.concatenate([[0], np.cumsum(seg)])
-    targets = np.linspace(0, s[-1], n, endpoint=False)
-    out = np.column_stack([np.interp(targets, s, closed[:,0]),
-                           np.interp(targets, s, closed[:,1])])
-    return [(float(x), float(y)) for x, y in out]
-
-def loft_tool(profiles, n=240):
-    """Ruled loft through (z, shapely polygon) profiles. Rings are
-    resampled to n points and cyclically aligned to the previous ring
-    so sections correspond without twisting."""
-    from shapely.ops import orient
-    rings = []
-    for z, geom in profiles:
-        geoms = list(geom.geoms) if hasattr(geom, "geoms") else [geom]
-        g = orient(max(geoms, key=lambda g: g.area), sign=1.0)
-        ring = np.array(resample_ring(list(g.exterior.coords), n))
-        if rings:
-            prev = rings[-1][1]
-            # best cyclic shift of ring against prev
-            d = np.array([np.sum((np.roll(ring, -k, axis=0) - prev)**2)
-                          for k in range(n)])
-            ring = np.roll(ring, -int(np.argmin(d)), axis=0)
-        rings.append((z, ring))
-    with BuildPart() as bp:
-        for z, ring in rings:
-            with BuildSketch(Plane(origin=(0, 0, z))):
-                with BuildLine():
-                    Polyline(*[(float(x), float(y)) for x, y in ring], close=True)
-                make_face()
-        loft(ruled=True)
-    return bp.part
 
 def prism(geom, z0, z1):
     geoms = list(geom.geoms) if hasattr(geom, "geoms") else [geom]
@@ -130,8 +160,9 @@ def shrink_at(z):
     return 1.0 if z < 0.5 else 0.6 if z < 1.0 else OUTER_SHRINK
 
 # Build as stacked 0.25mm profile layers (exact profiles, no loft
-# resampling): each layer is cavity-void outline minus funnel slot
-# minus bolt wells. Step ledge on the funnel wall is at most 0.125mm.
+# resampling): each layer is cavity channel outline minus funnel
+# slot minus bolt wells. Step ledge on the funnel wall is at most
+# 0.125mm.
 insert = None
 LAYER = 0.25
 z = 0.0
@@ -139,55 +170,17 @@ while z < INSERT_H - 1e-9:
     zm = z + LAYER/2
     prof = cavity.buffer(-shrink_at(zm)).simplify(0.1)
     prof = prof.difference(funnel_profile(clear_at(zm)))
-    for bx, by in [(25,25),(25,-25),(-25,25),(-25,-25)]:
+    for bx, by in BOLTS:
         prof = prof.difference(ShPoint(bx, by).buffer(WELL_R))
     layer = prism(prof.simplify(0.05), z, z + LAYER)
     insert = layer if insert is None else insert.fuse(layer)
     z += LAYER
 
-print(f"insert volume {insert.volume/1000:.1f} cm3, solids {len(insert.solids())}")
+print(f"insert volume {insert.volume/1000:.2f} cm3, solids {len(insert.solids())}")
 bb = insert.bounding_box()
-print(f"bbox min {tuple(round(v,1) for v in bb.min)} max {tuple(round(v,1) for v in bb.max)}")
-export_step(insert, "chopper/fixture/funnel_insert.step")
-export_stl(insert, "chopper/fixture/funnel_insert.stl",
+print(f"bbox min {tuple(round(v,2) for v in bb.min)} max {tuple(round(v,2) for v in bb.max)}")
+out_dir = Path(__file__).resolve().parent
+export_step(insert, str(out_dir / "funnel_insert.step"))
+export_stl(insert, str(out_dir / "funnel_insert.stl"),
            tolerance=0.05, angular_tolerance=0.2)
-
-# --- verification against existing fixture and seated part ---
-im = trimesh.load("chopper/fixture/funnel_insert.stl")
-im.apply_translation([0, 0, 36.0])  # into fixture coordinates
-fm = trimesh.load("chopper/fixture/chopper_fixture.stl")
-inter = trimesh.boolean.intersection([im, fm], engine="manifold")
-print(f"insert vs existing fixture interference: "
-      f"{0.0 if inter is None or inter.is_empty else inter.volume:.4f} mm3")
-
-def part_meshes():
-    meshes = []
-    th = math.radians(CLOCK)
-    for p in ["chopper/solid0.stl", "chopper/solid1.stl"]:
-        m = trimesh.load(p)
-        v = m.vertices.copy()
-        X, Y, Z = v[:,0] - AX, -(v[:,2] - AZ), v[:,1] + (54.0 - 92.26)
-        v[:,0] = X*math.cos(th) - Y*math.sin(th)
-        v[:,1] = X*math.sin(th) + Y*math.cos(th)
-        v[:,2] = Z
-        m.vertices = v
-        meshes.append(m)
-    return meshes
-
-total = 0.0
-for pm in part_meshes():
-    if pm.bounds[0][2] >= 36 + INSERT_H:
-        print(f"part solid min z {pm.bounds[0][2]:.1f} above insert top, no overlap")
-        continue
-    inter = trimesh.boolean.intersection([im, pm], engine="manifold")
-    total += 0.0 if inter is None or inter.is_empty else inter.volume
-print(f"insert vs seated part interference: {total:.4f} mm3")
-# bolt head (10 dia) travel path through each well, z24 to z52
-for bx, by in [(25,25),(25,-25),(-25,25),(-25,-25)]:
-    head = trimesh.creation.cylinder(radius=5.0, height=28.0, sections=48)
-    head.apply_translation([bx, by, 38.0])
-    hi = trimesh.boolean.intersection([im, head], engine="manifold")
-    print(f"bolt head path ({bx},{by}) vs insert: "
-          f"{0.0 if hi is None or hi.is_empty else hi.volume:.4f} mm3")
-print(f"insert top at fixture z={36+INSERT_H:.0f}, skirt bottom seats z=50, "
-      f"clearance {50-(36+INSERT_H):.0f}mm")
+print(f"wrote {out_dir / 'funnel_insert.step'} and {out_dir / 'funnel_insert.stl'}")
