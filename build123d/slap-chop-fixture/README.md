@@ -26,11 +26,11 @@ tabs at z=100. Removal: loosen bolt, pull tabs apart, lift out.
 
 ## Validation (Dec 16, 2026, against STEP solids)
 
-- Fixture: 1 solid, watertight, 661 cm3, bbox 125 x 128.5 x 124mm.
+- Fixture: 1 solid, watertight, 618 cm3, bbox 125 x 128.5 x 124mm.
 - Boolean interference vs transformed STEP solids (green shaft,
   lock collar, shaft rod): 0.000 mm3 each.
 - Radial clearance vs measured part profile: handle pocket 0.45mm
-  min, collar bore 0.53mm min, neck bore 1.5mm.
+  min, collar bore 0.53mm min, neck clearance 8.5mm radial.
   Snap lip ID94 intentionally overlaps collar dia96.5 by 1.25mm
   radial, flexes over via split seam.
 - Earlier concept stack was wrong (collar top z=94); real housing

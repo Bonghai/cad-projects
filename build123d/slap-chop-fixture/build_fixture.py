@@ -30,9 +30,9 @@ except Exception as e:
 
 shell = Pos(0, 0, 66) * Cylinder(radius=56, height=116)           # z8..124
 shell = shell - Pos(0, 0, 16) * Cylinder(radius=32.4, height=18)  # handle pocket z7..25
-shell = shell - Pos(0, 0, 41) * Cylinder(radius=26, height=36)    # neck clearance z23..59
+shell = shell - Pos(0, 0, 41) * Cylinder(radius=33, height=36)    # dia66 pass-through z23..59, handle dia64 must load through here
 # taper bore follows measured housing profile +0.6mm radial clearance
-for z0, z1, r0, r1 in [(55, 62, 27.5, 36.5), (62, 70, 36.5, 45.5),
+for z0, z1, r0, r1 in [(55, 62, 33, 36.5), (62, 70, 36.5, 45.5),
                        (70, 78, 45.5, 48.5), (78, 84, 48.5, 48.8)]:
     shell = shell - Pos(0, 0, (z0 + z1) / 2) * Cone(
         bottom_radius=r0, top_radius=r1, height=z1 - z0)
