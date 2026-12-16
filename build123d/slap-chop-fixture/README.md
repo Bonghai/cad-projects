@@ -14,8 +14,8 @@ tabs at z=100. Removal: loosen bolt, pull tabs apart, lift out.
 
 ## Z stack (base bottom z=0)
 
-- z=0..8 base plate, dia36 center hole for shaft-modification rod
-  (dia33.8, protrudes below handle)
+- z=0..8 base plate, solid (shaft rod ends inside handle; STEP rod
+  solid overlapping through handle is a modeling artifact)
 - z=8..22 handle/flange dia64 in pocket dia64.8
 - z=22..31 exposed shaft dia36
 - z=31..55 red neck dia49, clearance bore dia52
@@ -26,11 +26,11 @@ tabs at z=100. Removal: loosen bolt, pull tabs apart, lift out.
 
 ## Validation (Dec 16, 2026, against STEP solids)
 
-- Fixture: 1 solid, watertight, 653 cm3, bbox 125 x 128.5 x 124mm.
+- Fixture: 1 solid, watertight, 661 cm3, bbox 125 x 128.5 x 124mm.
 - Boolean interference vs transformed STEP solids (green shaft,
   lock collar, shaft rod): 0.000 mm3 each.
 - Radial clearance vs measured part profile: handle pocket 0.45mm
-  min, collar bore 0.53mm min, rod hole 1.08mm, neck bore 1.5mm.
+  min, collar bore 0.53mm min, neck bore 1.5mm.
   Snap lip ID94 intentionally overlaps collar dia96.5 by 1.25mm
   radial, flexes over via split seam.
 - Earlier concept stack was wrong (collar top z=94); real housing

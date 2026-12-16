@@ -8,8 +8,9 @@ Validated stack (fixture z, base bottom 0), from STEP solids:
   handle/flange dia64 z8..22, exposed shaft dia36 z22..31,
   red neck dia49 z31..55, taper z55..82, red collar dia96.5
   z82..108 (groove dia87 z90..100), housing top z112.6.
-  Shaft-modification rod dia33.8 protrudes below handle to z-16.6,
-  so base has a dia36 center clearance hole.
+  Shaft rod is rigidly attached to handle and ends inside it; the
+  STEP rod solid overlaps through the handle (to z-16.6) as a
+  modeling artifact, so base is solid, no center hole.
 Snap lip ID94 at z112..116 captures housing top face. Funnel mouth
 z116..124. Clamp tabs/bolt at z100, over upper collar band.
 """
@@ -22,7 +23,6 @@ for cx in (-50, 50):
     for cy in (-50, 50):
         base = base - Pos(cx, cy, 4) * Cylinder(radius=3.3, height=10)
         base = base - Pos(cx, cy, 6.5) * Cylinder(radius=5.5, height=4)
-base = base - Pos(0, 0, 4) * Cylinder(radius=18, height=10)  # rod clearance
 try:
     base = fillet(base.edges().filter_by(Axis.Z), radius=10)
 except Exception as e:
