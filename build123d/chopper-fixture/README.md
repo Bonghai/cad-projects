@@ -40,8 +40,8 @@ down, no support. Volume 11.5 cm3.
 build_funnel_insert.py generates funnel_insert.step/.stl next to the
 script (STEP is large, about 16MB, from the 0.25mm stacked-profile
 construction, so it is not committed; regenerate from the script).
-It is self-contained (blade and cavity profiles embedded) and needs
-build123d plus shapely: pip install shapely.
+It needs build123d only: the 40 layer profiles are precomputed and
+embedded in the script, no shapely or trimesh.
 verify_funnel_insert.py independently checks fit against the fixture
 and part meshes: zero interference seated, drop-in path clear,
 capture range about +-2mm lateral and +-1 degree clocking. It needs
